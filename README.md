@@ -6,6 +6,7 @@ drops into the game as is.
 
 - Full method, lessons and worked examples: [Doc/Reskin_Game_Art.md](Doc/Reskin_Game_Art.md) (zh-TW: [Doc/Reskin_Game_Art.zh-TW.md](Doc/Reskin_Game_Art.zh-TW.md))
 - Setting up a new PC (ComfyUI, nodes, models): [Doc/Reskin_Setup_New_PC.md](Doc/Reskin_Setup_New_PC.md)
+- Progress, newest first: [Doc/Progress_Report.md](Doc/Progress_Report.md) (zh-TW: [Doc/Progress_Report.zh-TW.md](Doc/Progress_Report.zh-TW.md))
 - Visual guide with a decision panel (open in a browser): [Doc/Reskin_Guide.html](Doc/Reskin_Guide.html)
 - Plans (one JSON per game + style): `_pipeline/style_profiles/` — `zeus_10085.json`, `christmas_10085.json`
 

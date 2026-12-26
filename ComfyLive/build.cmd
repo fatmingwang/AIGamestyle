@@ -20,7 +20,8 @@ if not defined QT_DIR (
 if not defined QT_DIR ( echo [FAIL] Qt 6 not found under %USERPROFILE%\Qt: see ..\App\BUILD.md step 1, or set QT_DIR. & goto :fail )
 echo [ComfyLive] Qt: %QT_DIR%
 
-cmake -S . -B "build\%CONFIG%" -G Ninja -DCMAKE_BUILD_TYPE=%CONFIG% -DCMAKE_PREFIX_PATH="%QT_DIR%" || goto :fail
+rem The settings kept from the last build may name a compiler that a Visual Studio update has removed: then once more, fresh.
+cmake -S . -B "build\%CONFIG%" -G Ninja -DCMAKE_BUILD_TYPE=%CONFIG% -DCMAKE_PREFIX_PATH="%QT_DIR%" || cmake --fresh -S . -B "build\%CONFIG%" -G Ninja -DCMAKE_BUILD_TYPE=%CONFIG% -DCMAKE_PREFIX_PATH="%QT_DIR%" || goto :fail
 cmake --build "build\%CONFIG%" || goto :fail
 echo [ComfyLive] done: %CD%\build\%CONFIG%\ComfyLive.exe
 exit /b 0

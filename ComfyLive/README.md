@@ -96,6 +96,61 @@ wrong voice. `--song-test` checks the Singer / Voice / key rules without ComfyUI
 Other ACE-Step graphs work too, such as ComfyUI's XL or split-model templates: in ComfyUI use **Workflow > Export
 (API)**, then **Open graph...**. Keep a real singer's name out of the tags and use lyrics you have the rights to.
 
+## Curves: how loud and how fast each part of a track is
+
+The **Curves** tab opens a finished track (OGG, MP3, WAV, FLAC, Opus, M4A): **Open a track...**, a file dropped on it, or
+**Curves...** beside a song made in the first tab. The track itself is never changed.
+
+| To do | How |
+|---|---|
+| Go to a bar | Drag the red marker (**Bar 5 . 1**), or press on the bar numbers. Left / Right: one bar. It stops on the beat; Alt: anywhere |
+| Louder or quieter for one bar | Drag the melody up or down there |
+| Draw the volume or the speed | Drag a point of the curve; press on the curve for a new point; right click takes one away |
+| Choose a part | Drag along the lane under the bar numbers. Play then repeats only that part; a click there chooses none |
+| A ready shape on that part | Swell, Grow louder, Fade away, Sudden stop, Slow down, Speed up, Reset |
+| Compare | **Original**: the track without the curves, just as loud |
+| Zoom, scroll | Ctrl + wheel, wheel |
+| Play, undo, redo | Space, Ctrl+Z, Ctrl+Y |
+
+**A row for each instrument.** About 10 seconds after a track is opened its instruments appear, each with its notes and its own
+volume curve. **AI recording / Instruments** chooses what is heard; changing a row switches to the instruments.
+
+| In a row | |
+|---|---|
+| The list | What plays it. The computer often gets the instrument wrong: choose the right one |
+| **M**, **S** | Mute; listen to this row alone |
+| Half, normal, double speed | On the beat, inside each bar: double plays a bar's notes twice, half plays the bar's first half over all of it |
+| Its curve | As the volume curve. Press in a row, and the shapes go to that row |
+| **AI recording** (the last row) | The track itself, muted at first. Turn M off to put, for example, louder drums under it |
+
+**The notes of an instrument.** **♪** in a row opens its notes large; **All rows** or Esc goes back.
+
+| To do | How |
+|---|---|
+| Change the tune | Drag a note up or down (you hear it). Up / Down keys: half a tone; with Shift, or the buttons: an octave |
+| Earlier, later, longer | Drag it sideways, or its right end: by a quarter of a beat (Alt: anywhere) |
+| Choose several | Drag a box beside the notes; Ctrl + press adds one; Ctrl+A: all |
+| New note, delete | Double click on an empty place; double click on the note, or Delete |
+| The computer gave notes to the wrong instrument | Choose them, then **Move to...** |
+| Take back | Ctrl+Z; **As it was**: every change of this instrument's notes |
+
+The instrument plays the change after about half a second (the first one after a second or two). The other instruments' notes are the grey ones.
+
+- The instruments play the notes again, so they do not sound quite like the recording. There is no choir and no taiko in the
+  free library: horns or strings, and its bass drum, play them.
+- They need `../MusicCurve/instruments.py`, the `.venv-music` of the ComfyUI folder (dettato 2.0.1, pretty_midi) and the VSCO 2
+  Community Edition sounds in `D:/Work/AI/sounds/VSCO-2-CE/VSCO-2-CE-SFZ` (or the folder in `TOMS_SOUNDS`). Without them only the rows are missing.
+- **Speed keeps the pitch.** From 50 to 150 %; it sounds best from 75 %.
+- **Repeats** is for music that plays round and round: both ends of a curve stay the same, and the end is blended into the start.
+- **New take** makes the song again with a new seed and keeps the curves. It needs the song's settings `.json` beside it.
+- **Copy curves / Paste curves** puts the same curves on another track, for example a boss's second half.
+- **Export...** writes a new file: for the game (OGG, 32 kHz, -18 LUFS), or OGG, MP3 or WAV. It does not limit the high
+  sound as `tools/audio/make_game_music.py` does. An MP3 has a short gap when it repeats: use OGG for that.
+- **The melody line is a guess.** It is good for one clear tune and poor for a choir or a full orchestra. The curves do
+  not need it.
+- The curves are kept in `%LOCALAPPDATA%\MyWork\ComfyLive\curves`, by the track's content: a moved or renamed track finds them.
+- The sound is silent while another program is in front.
+
 ## Sound effects (Stable Audio Open 1.0)
 
 Birdsong, animal sounds, metal hits, footsteps, doors, magic whooshes: short sounds from a prompt.
@@ -572,6 +627,19 @@ ComfyLive.exe --video-test [--out=video_test.mp4]
 ending, `raw-prompt`), writes 12 drawn frames as PNG files, reads them back, makes an MP4 of them and checks its
 settings file. It prints `ALL CHECKS PASSED` (exit 0) or `SOME CHECKS FAILED` (exit 1).
 
+```
+ComfyLive.exe --curve-test
+ComfyLive.exe --curve-render=track.ogg --out=new.ogg [--curves=curves.json]
+ComfyLive.exe --curve-screenshot=window.png --track=track.ogg [--lang=zh_TW] [--switch-lang=zh_TW] [--size=1400x900] [--new-take]
+ComfyLive.exe --curve-melody=track.ogg
+ComfyLive.exe --curve-parts-test=track.ogg
+```
+
+`--curve-speed=track` measures how long each action of the Curves tab takes (exit 0: all fast enough; run it alone).
+`--curve-test` needs no ComfyUI: it checks the curves, the timing, the sound, the player, the mouse and the saved curves.
+`--curve-render` writes a track with its curves. `--curve-parts-test` hears a track's
+instruments and plays them, for real (about 15 seconds). `--new-take` also makes a new take with the ComfyUI that is running.
+
 `--selftest` runs the built-in graph once. `--screenshot` draws the window off screen, after one generation if you
 add `--generate`. These modes use Qt's `offscreen` platform, with fonts from `%WINDIR%\Fonts`.
 
@@ -590,4 +658,12 @@ add `--generate`. These modes use Qt's `offscreen` platform, with fonts from `%W
 | `src/VideoTools` | a video's frames as numbered PNG files, and an MP4 of them (ffmpeg) |
 | `src/Translator` | the English / 繁體中文 switch: the Traditional Chinese table |
 | `src/HeadlessServer` | `--headless`, `--headless-test` and `--make` |
+| `src/TrackCurves` | the volume and speed curves, the shapes, and which moment plays when |
+| `src/TrackSound`, `src/TrackListen` | reads a track, plays the curves into it, hears its melody and tempo, writes the file |
+| `src/NoteEditor`, `src/NoteRoll` | an instrument's notes, large: dragged, made, moved to another instrument |
+| `src/TrackPlayer` | keeps `instruments.py` running while ComfyLive is open, so a changed note is heard soon |
+| `src/TrackParts`, `src/PartRows` | the instruments: heard, played and mixed; their rows' controls |
+| `src/CurvePlayer`, `src/CurveView`, `src/CurvePanel` | the Curves tab: its sound, its picture, the tab itself |
+| `src/CurveChecks` | the `--curve-...` checks |
+| `third_party/` | headers only: miniaudio (public domain or MIT-0), signalsmith-stretch and signalsmith-linear (MIT) |
 | `examples/` | recipes: a song, 14 sound effects (`sfx_*`), 8 speeches (`speech_*`, `voice_*`), 4 videos (`video_*`) |

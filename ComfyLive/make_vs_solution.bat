@@ -82,7 +82,8 @@ if exist "%BUILD_DIR%\CMakeCache.txt" (
     )
 )
 
-"%CMAKE%" -S "%APP_DIR%" -B "%BUILD_DIR%" -G "%VS_GENERATOR%" -A x64 -DCMAKE_PREFIX_PATH="%QT_DIR:\=/%"
+rem The kept settings may name a compiler that a Visual Studio update has removed: then once more, fresh.
+"%CMAKE%" -S "%APP_DIR%" -B "%BUILD_DIR%" -G "%VS_GENERATOR%" -A x64 -DCMAKE_PREFIX_PATH="%QT_DIR:\=/%" || "%CMAKE%" --fresh -S "%APP_DIR%" -B "%BUILD_DIR%" -G "%VS_GENERATOR%" -A x64 -DCMAKE_PREFIX_PATH="%QT_DIR:\=/%"
 if errorlevel 1 (
     echo [FAIL] CMake could not generate the solution; see the messages above.
     exit /b 1

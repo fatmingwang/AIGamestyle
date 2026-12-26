@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include "AudioPlayer.h"
+#include "CurvePanel.h"
 #include "ImageView.h"
 #include "ParamHelp.h"
 #include "SongTools.h"
@@ -45,6 +46,7 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QTabWidget>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -115,8 +117,16 @@ MainWindow::MainWindow(QWidget* parent)
             generate();
         }
     });
+    connect(this, &MainWindow::runDone, this, [this](bool ok, const QString& why) {
+        if (!ok && (takeNext_ || currentId_ == takeId_)) {
+            takeNext_ = false;
+            curves_->takeFailed(why);
+        }
+    });
     connect(&client_, &ComfyClient::connectionFailed, this, [this](const QString& why) {
         generateWhenConnected_ = false;
+        takeNext_ = false;
+        curves_->takeFailed(tr("no ComfyUI is running: press Start local ComfyUI in the first tab"));
         setStatus(tr("No ComfyUI at %1: press Start local ComfyUI, or start it yourself").arg(client_.server()));
         log(tr("cannot reach %1: %2").arg(client_.server(), why));
         startServerBtn_->setEnabled(true);
@@ -125,6 +135,8 @@ MainWindow::MainWindow(QWidget* parent)
     connect(&client_, &ComfyClient::queued, this, [this](const QString& id, int) {
         currentId_ = id;
         pending_ << id;
+        if (std::exchange(takeNext_, false))
+            takeId_ = id;
         if (nextIsVideo_)
             videoIds_.insert(id, nextFps_);
         frameTimer_.stop();   // the view is the new run's now (its previews)
@@ -204,7 +216,9 @@ MainWindow::MainWindow(QWidget* parent)
         else if (!sent.isEmpty())
             log(tr("could not write %1").arg(Workflow::settingsPathFor(path)) + QStringLiteral(": ") + why);
         if (id == currentId_)
-            showAudio(path, file, true);
+            showAudio(path, file, id != takeId_);   // (a new take is heard in the Curves tab)
+        if (id == takeId_)
+            curves_->takeReady(path);
     });
     connect(&client_, &ComfyClient::videoReady, this, [this](const QString& id, const QByteArray& bytes, const QString& file) {
         // an MP4 the graph made itself (SaveVideo, LTX-2 with its sound): kept in ComfyLive's own folder, settings beside it
@@ -448,6 +462,7 @@ MainWindow::~MainWindow()
         player_->blockSignals(true);
         player_->close();
     }
+    curves_->disconnect(this);
     client_.disconnect(this);
     server_.disconnect(this);
     speechServer_.disconnect(this);
@@ -636,6 +651,14 @@ void MainWindow::buildUi()
     transposeBtn_->setToolTip(tr("The same song, higher or lower: a new file next to it (ffmpeg)"));
     arl->addWidget(transposeSpin_);
     arl->addWidget(transposeBtn_);
+    auto* curvesBtn = new QPushButton(tr("Curves..."), audioRow_);
+    curvesBtn->setToolTip(tr("Open it in the Curves tab: see its melody, draw how loud and how fast each part is"));
+    connect(curvesBtn, &QPushButton::clicked, this, [this] {
+        player_->stop();
+        tabs_->setCurrentWidget(curves_);
+        curves_->openTrack(audioRow_->property("path").toString());
+    });
+    arl->addWidget(curvesBtn);
     arl->addWidget(openAudioBtn_);
     arl->addWidget(saveAudioBtn_);
     audioRow_->hide();
@@ -696,7 +719,16 @@ void MainWindow::buildUi()
     split->setStretchFactor(0, 0);
     split->setStretchFactor(1, 1);
     split->setSizes({460, 820});
-    setCentralWidget(split);
+    if (!curves_) {
+        curves_ = new CurvePanel(this);
+        connect(curves_, &CurvePanel::takeWanted, this, &MainWindow::makeTake);
+        connect(curves_, &CurvePanel::logLine, this, &MainWindow::log);
+    }
+    auto* tabs = new QTabWidget(this);
+    tabs->addTab(split, tr("Make"));
+    tabs->addTab(curves_, tr("Curves"));   // (taken over from the old tabs after a language change)
+    tabs_ = tabs;
+    setCentralWidget(tabs);
     resize(1300, 860);
 
     connect(connectBtn_, &QPushButton::clicked, this, &MainWindow::onConnectClicked);
@@ -1037,6 +1069,7 @@ void MainWindow::rebuildUi()
     const int progressMax = progress_->maximum(), progressValue = progress_->value();
     const bool canStop = stopBtn_->isEnabled(), canSave = saveImageBtn_->isEnabled(), canStart = startServerBtn_->isEnabled();
     const QByteArray geometry = saveGeometry();
+    const int tab = tabs_->currentIndex();
     const QList<QImage> frames = frames_;
     const QString videoPath = videoPath_, videoShown = videoShown_;
     const double videoFps = framesFps_;
@@ -1049,6 +1082,7 @@ void MainWindow::rebuildUi()
     buildUi();
     loadSettings();
     restoreGeometry(geometry);
+    tabs_->setCurrentIndex(tab);
     log_->setPlainText(logText);
     for (QListWidgetItem* item : items)
         history_->addItem(item);
@@ -1314,6 +1348,8 @@ void MainWindow::generate()
     if (!pending_.isEmpty()) {   // what is running or waiting is out of date now
         client_.deleteQueued(pending_);
         client_.interrupt();
+        if (pending_.contains(takeId_))
+            curves_->takeFailed(tr("another run was started"));
         pending_.clear();
     }
     currentId_.clear();
@@ -1340,6 +1376,9 @@ void MainWindow::stopRun()
     liveTimer_.stop();
     client_.deleteQueued(pending_);
     client_.interrupt();
+    if (takeNext_ || pending_.contains(takeId_))
+        curves_->takeFailed(tr("stopped"));
+    takeNext_ = false;
     pending_.clear();
     stopBtn_->setEnabled(false);
     view_->setCaption(tr("stopped"));
@@ -1437,6 +1476,29 @@ bool MainWindow::openGraphForCheck(const QString& path, QString* why)
     randomSeedCheck_->setChecked(w.loadedFromRecipe() && w.recipeRandomSeed());
     setWorkflow(w);
     return true;
+}
+
+void MainWindow::makeTake(const QString& settingsPath)
+{
+    Workflow w;
+    QString why;
+    if (!w.load(settingsPath, &why)) {
+        curves_->takeFailed(why);
+        return;
+    }
+    setWorkflow(w);
+    randomSeedCheck_->setChecked(true);
+    log(tr("a new take: its settings are in the form, with a new seed"));
+    takeNext_ = true;
+    generate();
+}
+
+CurvePanel* MainWindow::showCurvesForCheck()
+{
+    checkRun_ = true;
+    curves_->setKeeping(false);
+    tabs_->setCurrentWidget(curves_);
+    return curves_;
 }
 
 void MainWindow::onOpenWorkflow()

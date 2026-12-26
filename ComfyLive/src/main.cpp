@@ -26,8 +26,10 @@
 //   ComfyLive.exe --video-test [--out=video_test.mp4]
 //       the video recipe's rules, and frames -> PNG files -> MP4 (ffmpeg); no ComfyUI
 //       the server and a built-in client in one process; exit 0 = ALL CHECKS PASSED
+//   ComfyLive.exe --curve-test | --curve-render=track | --curve-screenshot=window.png      the Curves tab: CurveChecks.h
 #include "ComfyClient.h"
 #include "ComfyProcess.h"
+#include "CurveChecks.h"
 #include "HeadlessServer.h"
 #include "SongTools.h"
 #include "ParamHelp.h"
@@ -504,7 +506,7 @@ int main(int argc, char* argv[])
     const bool videoTest = args.contains(QStringLiteral("--video-test"));
     const QString songFile = optionValue(args, QStringLiteral("--make"), optionValue(args, QStringLiteral("--song")));
     const bool comfyStop = args.contains(QStringLiteral("--comfy-stop")) || !optionValue(args, QStringLiteral("--comfy-stop")).isEmpty();
-    if (selfTest || screenshot || headless || headlessTest || songTest || videoTest || comfyStop || !songFile.isEmpty()) {
+    if (selfTest || screenshot || headless || headlessTest || songTest || videoTest || comfyStop || !songFile.isEmpty() || CurveChecks::wanted(args)) {
         qputenv("QT_QPA_PLATFORM", "offscreen");   // nothing on the screen
 #ifdef Q_OS_WIN
         if (qEnvironmentVariableIsEmpty("QT_QPA_FONTDIR"))   // the offscreen platform finds no fonts by itself
@@ -525,6 +527,8 @@ int main(int argc, char* argv[])
     app.setOrganizationName(QStringLiteral("MyWork"));
     if (selfTest)
         return runSelfTest(args);
+    if (CurveChecks::wanted(args))
+        return CurveChecks::run(args);
     if (screenshot)
         return runScreenshot(args);
     if (songTest)

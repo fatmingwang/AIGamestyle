@@ -11,6 +11,7 @@
 #include <QTimer>
 
 class AudioPlayer;
+class CurvePanel;
 class ImageView;
 class QCheckBox;
 class QLabel;
@@ -45,6 +46,7 @@ public:
     // For --screenshot runs: open this graph, settings or recipe file as Open graph... does. From then on the window
     // saves nothing (the graph and values the user left stay as they were). False: the file could not be read.
     bool openGraphForCheck(const QString& path, QString* why);
+    CurvePanel* showCurvesForCheck();   // --curve-screenshot: the Curves tab in front; the window saves nothing from then on
     // Delete result: the files of the result picked in the history (the one on screen) go to the Recycle Bin: its
     // picture, or its frames folder, MP4 and settings, or its sound and settings, and ComfyUI's own copy in its output
     // folder when that ComfyUI is on this PC. confirm: ask first, naming the files. Returns what was moved.
@@ -60,6 +62,7 @@ protected:
 
 private:
     void buildUi();
+    void makeTake(const QString& settingsPath);   // the Curves tab's New take: that song again with a new seed
     void rebuildUi();          // after a language change: the same window, state and all, in the new language
     void buildParams();
     void onParamChanged();
@@ -156,6 +159,10 @@ private:
     double        vramPeakGB_ = 0, vramTotalGB_ = 0;
     QString       instrumentalBackup_;      // the lyrics before Singer = Instrumental replaced them
     AudioPlayer*  player_ = nullptr;
+    class QTabWidget* tabs_ = nullptr;      // the window's work, and the Curves tab
+    CurvePanel*   curves_ = nullptr;        // made once: it stays when the window is rebuilt in another language
+    bool          takeNext_ = false;        // the next song asked for is a New take
+    QString       takeId_;                  // its run
 
     QHash<QString, QWidget*> fields_;       // "<node id>/<input>" -> its editor (to show a new random seed)
     QTimer        liveTimer_;

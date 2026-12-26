@@ -10,7 +10,6 @@
   ],
   "files": [
     {"path":"checkpoints/ace_step_1.5_turbo_aio.safetensors","url":"https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/checkpoints/ace_step_1.5_turbo_aio.safetensors"},
-    {"path":"checkpoints/hunyuan3d-dit-v2-0.fp16.safetensors","url":"https://huggingface.co/tencent/Hunyuan3D-2/resolve/main/hunyuan3d-dit-v2-0/model.fp16.safetensors"},
     {"path":"checkpoints/Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors","url":"https://huggingface.co/RunDiffusion/Juggernaut-XL-v9/resolve/main/Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors"},
     {"path":"checkpoints/sd_xl_base_1.0.safetensors","url":"https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors"},
     {"path":"checkpoints/stable-audio-open-1.0.safetensors","url":"https://huggingface.co/stabilityai/stable-audio-open-1.0/resolve/main/model.safetensors","gated":true},
